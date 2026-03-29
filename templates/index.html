@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockIQ India</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f1117;
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #1a1d27;
+            padding: 16px 40px;
+            border-bottom: 1px solid #2a2d3a;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        header h1 {
+            font-size: 22px;
+            color: #ff9933;
+        }
+
+        .search-wrapper {
+            margin-left: auto;
+            position: relative;
+            width: 340px;
+        }
+
+        .search-wrapper input {
+            width: 100%;
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid #2a2d3a;
+            background: #0f1117;
+            color: white;
+            font-size: 15px;
+        }
+
+        .search-wrapper input:focus {
+            outline: none;
+            border-color: #ff9933;
+        }
+
+        .dropdown {
+            position: absolute;
+            top: 110%;
+            left: 0;
+            right: 0;
+            background: #1a1d27;
+            border: 1px solid #2a2d3a;
+            border-radius: 8px;
+            z-index: 999;
+            max-height: 320px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .dropdown-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #2a2d3a;
+        }
+
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .dropdown-item:hover {
+            background: #252836;
+        }
+
+        .dropdown-item .sym {
+            font-weight: bold;
+            color: #ff9933;
+            font-size: 14px;
+        }
+
+        .dropdown-item .dname {
+            color: #aaa;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 32px auto;
+            padding: 0 20px;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 80px 20px;
+        }
+
+        .hero h2 {
+            font-size: 42px;
+            color: #ff9933;
+            margin-bottom: 10px;
+        }
+
+        .hero p {
+            color: #888;
+            font-size: 18px;
+        }
+
+        .flag {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .stock-header {
+            background: #1a1d27;
+            border-radius: 12px;
+            padding: 20px 24px;
+            border: 1px solid #2a2d3a;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .sname {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .sprice {
+            font-size: 30px;
+            font-weight: bold;
+            color: #ff9933;
+        }
+
+        .schange {
+            font-size: 15px;
+            margin-top: 4px;
+        }
+
+        .positive {
+            color: #00d4aa;
+        }
+
+        .negative {
+            color: #ff6b6b;
+        }
+
+        .smeta {
+            margin-left: auto;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .smeta-item h4 {
+            color: #888;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .smeta-item p {
+            font-size: 15px;
+            font-weight: bold;
+            margin-top: 2px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: #1a1d27;
+            border-radius: 10px;
+            padding: 6px;
+            margin-bottom: 20px;
+            border: 1px solid #2a2d3a;
+            width: fit-content;
+        }
+
+        .tab {
+            padding: 9px 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #888;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            background: #ff9933;
+            color: #0f1117;
+        }
+
+        .tab:hover:not(.active) {
+            color: #fff;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Chart controls */
+        .chart-controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .ctrl-group {
+            display: flex;
+            gap: 4px;
+        }
+
+        .ctrl-btn {
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: 1px solid #2a2d3a;
+            background: #1a1d27;
+            color: #888;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .ctrl-btn:hover {
+            color: #fff;
+            border-color: #ff9933;
+        }
+
+        .ctrl-btn.active {
+            background: #ff9933;
+            color: #0f1117;
+            border-color: #ff9933;
+            font-weight: bold;
+        }
+
+        .ctrl-label {
+            color: #888;
+            font-size: 12px;
+            align-self: center;
+            margin-right: 4px;
+        }
+
+        .chart-box {
+            background: #1a1d27;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #2a2d3a;
+            margin-bottom: 20px;
+        }
+
+        .chart-box h2 {
+            color: #ff9933;
+            margin-bottom: 16px;
+            font-size: 17px;
+        }
+
+        #mainChart {
+            width: 100%;
+            height: 480px;
+        }
+
+        .info-box {
+            background: #1a1d27;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #2a2d3a;
+            margin-bottom: 20px;
+        }
+
+        .info-box h2 {
+            color: #ff9933;
+            margin-bottom: 14px;
+            font-size: 17px;
+        }
+
+        .info-box p {
+            color: #ccc;
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 10px;
+            color: #888;
+            font-size: 12px;
+            border-bottom: 1px solid #2a2d3a;
+        }
+
+        td {
+            padding: 10px;
+            font-size: 14px;
+            border-bottom: 1px solid #2a2d3a;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .news-item {
+            padding: 14px 0;
+            border-bottom: 1px solid #2a2d3a;
+        }
+
+        .news-item:last-child {
+            border-bottom: none;
+        }
+
+        .news-item a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .news-item a:hover {
+            color: #ff9933;
+        }
+
+        .news-meta {
+            color: #888;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #252836;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #ff9933;
+            margin-right: 8px;
+            margin-top: 6px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+            font-size: 18px;
+        }
+
+        .error {
+            text-align: center;
+            padding: 40px;
+            color: #ff6b6b;
+            font-size: 18px;
+        }
+
+        #results {
+            display: none;
+        }
+
+        .chart-loading {
+            text-align: center;
+            padding: 60px;
+            color: #888;
+            font-size: 16px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>📈 StockIQ India</h1>
+        <div class="search-wrapper">
+            <input type="text" id="tickerInput" placeholder="Search company or symbol..." autocomplete="off" />
+            <div class="dropdown" id="dropdown"></div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="hero" id="hero">
+            <div class="flag">🇮🇳</div>
+            <h2>StockIQ India</h2>
+            <p>Search any NSE listed company above to get started</p>
+        </div>
+
+        <div id="results">
+            <div id="loading" class="loading" style="display:none">⏳ Loading stock data...</div>
+            <div id="error" class="error" style="display:none"></div>
+
+            <div id="stockData" style="display:none">
+
+                <!-- Stock Header -->
+                <div class="stock-header">
+                    <div>
+                        <div class="sname" id="sname"></div>
+                        <div class="sprice" id="sprice"></div>
+                        <div class="schange" id="schange"></div>
+                    </div>
+                    <div class="smeta">
+                        <div class="smeta-item">
+                            <h4>Market Cap</h4>
+                            <p id="mktcap"></p>
+                        </div>
+                        <div class="smeta-item">
+                            <h4>P/E Ratio</h4>
+                            <p id="pe"></p>
+                        </div>
+                        <div class="smeta-item">
+                            <h4>52W High</h4>
+                            <p id="wHigh"></p>
+                        </div>
+                        <div class="smeta-item">
+                            <h4>52W Low</h4>
+                            <p id="wLow"></p>
+                        </div>
+                        <div class="smeta-item">
+                            <h4>Volume</h4>
+                            <p id="vol"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('chart', this)">📊 Chart</div>
+                    <div class="tab" onclick="switchTab('overview', this)">🏢 Overview</div>
+                    <div class="tab" onclick="switchTab('financials', this)">💰 Financials</div>
+                    <div class="tab" onclick="switchTab('news', this)">📰 News</div>
+                </div>
+
+                <!-- Chart Tab -->
+                <div class="tab-content active" id="tab-chart">
+                    <div class="chart-box">
+                        <!-- Period buttons -->
+                        <div class="chart-controls">
+                            <span class="ctrl-label">Period:</span>
+                            <div class="ctrl-group" id="periodBtns">
+                                <button class="ctrl-btn" onclick="setParam('period','1d')">1D</button>
+                                <button class="ctrl-btn" onclick="setParam('period','5d')">5D</button>
+                                <button class="ctrl-btn active" onclick="setParam('period','1mo')">1M</button>
+                                <button class="ctrl-btn" onclick="setParam('period','3mo')">3M</button>
+                                <button class="ctrl-btn" onclick="setParam('period','6mo')">6M</button>
+                                <button class="ctrl-btn" onclick="setParam('period','1y')">1Y</button>
+                                <button class="ctrl-btn" onclick="setParam('period','5y')">5Y</button>
+                            </div>
+                        </div>
+                        <div class="chart-controls">
+                            <span class="ctrl-label">Interval:</span>
+                            <div class="ctrl-group" id="intervalBtns">
+                                <button class="ctrl-btn" onclick="setParam('interval','1m')">1m</button>
+                                <button class="ctrl-btn" onclick="setParam('interval','5m')">5m</button>
+                                <button class="ctrl-btn" onclick="setParam('interval','15m')">15m</button>
+                                <button class="ctrl-btn" onclick="setParam('interval','60m')">1H</button>
+                                <button class="ctrl-btn active" onclick="setParam('interval','1d')">1D</button>
+                                <button class="ctrl-btn" onclick="setParam('interval','1wk')">1W</button>
+                                <button class="ctrl-btn" onclick="setParam('interval','1mo')">1M</button>
+                            </div>
+                        </div>
+                        <div class="chart-controls">
+                            <span class="ctrl-label">Type:</span>
+                            <div class="ctrl-group" id="typeBtns">
+                                <button class="ctrl-btn" onclick="setParam('type','line')">Line</button>
+                                <button class="ctrl-btn active"
+                                    onclick="setParam('type','candlestick')">Candlestick</button>
+                                <button class="ctrl-btn" onclick="setParam('type','ohlc')">OHLC</button>
+                                <button class="ctrl-btn" onclick="setParam('type','area')">Area</button>
+                            </div>
+                        </div>
+
+                        <div id="mainChart"></div>
+                        <div id="chartLoading" class="chart-loading" style="display:none">⏳ Loading chart...</div>
+                    </div>
+                </div>
+
+                <!-- Overview Tab -->
+                <div class="tab-content" id="tab-overview">
+                    <div class="info-box">
+                        <h2>About the Company</h2>
+                        <p id="description"></p>
+                        <div style="margin-top:14px">
+                            <span class="badge" id="sector"></span>
+                            <span class="badge" id="industry"></span>
+                            <span class="badge" id="employees"></span>
+                            <a id="website" href="#" target="_blank" class="badge" style="text-decoration:none"></a>
+                        </div>
+                    </div>
+                    <div class="info-box">
+                        <h2>Key Executives</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Title</th>
+                                    <th>Age</th>
+                                </tr>
+                            </thead>
+                            <tbody id="execTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Financials Tab -->
+                <div class="tab-content" id="tab-financials">
+                    <div class="chart-box">
+                        <h2>Quarterly Revenue</h2>
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <h2>Quarterly Net Income</h2>
+                        <canvas id="earningsChart"></canvas>
+                    </div>
+                    <div class="info-box">
+                        <h2>Dividend History</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Amount (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="divTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- News Tab -->
+                <div class="tab-content" id="tab-news">
+                    <div class="info-box">
+                        <h2>Latest News</h2>
+                        <div id="newsList"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTicker = '';
+        let chartPeriod = '1mo';
+        let chartInterval = '1d';
+        let chartType = 'candlestick';
+        let revenueChartInstance = null;
+        let earningsChartInstance = null;
+        let searchTimeout = null;
+
+        // ── Search autocomplete ──────────────────────────────────────────
+        const input = document.getElementById('tickerInput');
+        const dropdown = document.getElementById('dropdown');
+
+        input.addEventListener('input', () => {
+            clearTimeout(searchTimeout);
+            const q = input.value.trim();
+            if (q.length < 1) { dropdown.style.display = 'none'; return; }
+            searchTimeout = setTimeout(async () => {
+                const res = await fetch(`/search?q=${encodeURIComponent(q)}`);
+                const stocks = await res.json();
+                if (!stocks.length) { dropdown.style.display = 'none'; return; }
+                dropdown.innerHTML = stocks.map(s => `
+                <div class="dropdown-item" onclick="selectStock('${s.ticker}','${s.name.replace(/'/g, '')}')">
+                    <div class="sym">${s.symbol}</div>
+                    <div class="dname">${s.name}</div>
+                </div>`).join('');
+                dropdown.style.display = 'block';
+            }, 200);
+        });
+
+        document.addEventListener('click', e => {
+            if (!e.target.closest('.search-wrapper')) dropdown.style.display = 'none';
+        });
+
+        function selectStock(ticker, name) {
+            input.value = name;
+            dropdown.style.display = 'none';
+            currentTicker = ticker;
+            loadStock(ticker);
+        }
+
+        // ── Tab switching ────────────────────────────────────────────────
+        function switchTab(tab, el) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            el.classList.add('active');
+        }
+
+        // ── Chart controls ───────────────────────────────────────────────
+        function setParam(param, value) {
+            if (param === 'period') chartPeriod = value;
+            if (param === 'interval') chartInterval = value;
+            if (param === 'type') chartType = value;
+
+            // Update active button style
+            const groupMap = { period: 'periodBtns', interval: 'intervalBtns', type: 'typeBtns' };
+            document.querySelectorAll(`#${groupMap[param]} .ctrl-btn`).forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (currentTicker) loadChart(currentTicker);
+        }
+
+        // ── Load chart ───────────────────────────────────────────────────
+        async function loadChart(ticker) {
+            document.getElementById('mainChart').style.display = 'none';
+            document.getElementById('chartLoading').style.display = 'block';
+
+            try {
+                const res = await fetch(`/chart/${ticker}?period=${chartPeriod}&interval=${chartInterval}`);
+                const data = await res.json();
+
+                document.getElementById('chartLoading').style.display = 'none';
+                document.getElementById('mainChart').style.display = 'block';
+
+                if (data.error) {
+                    document.getElementById('mainChart').innerHTML =
+                        `<p style="color:#ff6b6b;text-align:center;padding:40px">⚠️ ${data.error}</p>`;
+                    return;
+                }
+
+                const layout = {
+                    paper_bgcolor: '#1a1d27',
+                    plot_bgcolor: '#1a1d27',
+                    font: { color: '#ccc' },
+                    xaxis: { gridcolor: '#2a2d3a', color: '#888', rangeslider: { visible: false } },
+                    yaxis: { gridcolor: '#2a2d3a', color: '#888', tickprefix: '₹' },
+                    margin: { t: 20, r: 20, b: 40, l: 70 },
+                    showlegend: false,
+                };
+
+                let traces = [];
+
+                if (chartType === 'candlestick') {
+                    traces = [{
+                        type: 'candlestick',
+                        x: data.dates, open: data.open, high: data.high,
+                        low: data.low, close: data.close,
+                        increasing: { line: { color: '#00d4aa' }, fillcolor: '#00d4aa' },
+                        decreasing: { line: { color: '#ff6b6b' }, fillcolor: '#ff6b6b' }
+                    }];
+                } else if (chartType === 'ohlc') {
+                    traces = [{
+                        type: 'ohlc',
+                        x: data.dates, open: data.open, high: data.high,
+                        low: data.low, close: data.close,
+                        increasing: { line: { color: '#00d4aa' } },
+                        decreasing: { line: { color: '#ff6b6b' } }
+                    }];
+                } else if (chartType === 'area') {
+                    traces = [{
+                        type: 'scatter', mode: 'lines',
+                        x: data.dates, y: data.close,
+                        fill: 'tozeroy',
+                        line: { color: '#ff9933', width: 2 },
+                        fillcolor: 'rgba(255,153,51,0.15)'
+                    }];
+                } else {
+                    traces = [{
+                        type: 'scatter', mode: 'lines',
+                        x: data.dates, y: data.close,
+                        line: { color: '#ff9933', width: 2 }
+                    }];
+                }
+
+                Plotly.newPlot('mainChart', traces, layout, { responsive: true, displayModeBar: false });
+
+            } catch (err) {
+                document.getElementById('chartLoading').style.display = 'none';
+                document.getElementById('mainChart').innerHTML =
+                    `<p style="color:#ff6b6b;text-align:center;padding:40px">❌ ${err.message}</p>`;
+                document.getElementById('mainChart').style.display = 'block';
+            }
+        }
+
+        // ── Load full stock data ─────────────────────────────────────────
+        async function loadStock(ticker) {
+            document.getElementById('hero').style.display = 'none';
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('stockData').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+
+            try {
+                const [stockRes, newsRes] = await Promise.all([
+                    fetch(`/stock/${ticker}`),
+                    fetch(`/news/${ticker}`)
+                ]);
+                const stock = await stockRes.json();
+                const news = await newsRes.json();
+                if (stock.error) throw new Error(stock.error);
+
+                // Header
+                document.getElementById('sname').textContent = stock.name;
+                document.getElementById('sprice').textContent = `₹${stock.price.toFixed(2)}`;
+                const chEl = document.getElementById('schange');
+                const chVal = stock.change.toFixed(2);
+                chEl.textContent = `${chVal > 0 ? '▲' : '▼'} ${Math.abs(chVal)}%`;
+                chEl.className = `schange ${chVal >= 0 ? 'positive' : 'negative'}`;
+                document.getElementById('mktcap').textContent = stock.market_cap;
+                document.getElementById('pe').textContent = stock.pe_ratio ? stock.pe_ratio.toFixed(2) : 'N/A';
+                document.getElementById('wHigh').textContent = `₹${stock.week_high.toFixed(2)}`;
+                document.getElementById('wLow').textContent = `₹${stock.week_low.toFixed(2)}`;
+                document.getElementById('vol').textContent = stock.volume;
+
+                // Overview
+                document.getElementById('description').textContent = stock.description;
+                document.getElementById('sector').textContent = `🏭 ${stock.sector}`;
+                document.getElementById('industry').textContent = `⚙️ ${stock.industry}`;
+                document.getElementById('employees').textContent = `👥 ${stock.employees} employees`;
+                const webEl = document.getElementById('website');
+                webEl.href = stock.website || '#';
+                webEl.textContent = stock.website ? '🌐 Website' : '';
+
+                // Executives
+                document.getElementById('execTable').innerHTML = stock.executives.length
+                    ? stock.executives.map(e =>
+                        `<tr><td>${e.name}</td><td style="color:#aaa">${e.title}</td><td style="color:#aaa">${e.age}</td></tr>`
+                    ).join('')
+                    : '<tr><td colspan="3" style="color:#888">No executive data available</td></tr>';
+
+                // Revenue chart
+                if (revenueChartInstance) revenueChartInstance.destroy();
+                if (stock.quarterly_revenue.length) {
+                    revenueChartInstance = new Chart(
+                        document.getElementById('revenueChart').getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: stock.quarterly_revenue.map(r => r.date),
+                            datasets: [{ label: 'Revenue', data: stock.quarterly_revenue.map(r => r.value), backgroundColor: '#ff9933' }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { callbacks: { label: ctx => stock.quarterly_revenue[ctx.dataIndex].label } }
+                            },
+                            scales: {
+                                x: { ticks: { color: '#888' }, grid: { color: '#2a2d3a' } },
+                                y: {
+                                    ticks: {
+                                        color: '#888', callback: v => {
+                                            if (v >= 1e7) return `₹${(v / 1e7).toFixed(1)}Cr`;
+                                            if (v >= 1e5) return `₹${(v / 1e5).toFixed(1)}L`;
+                                            return `₹${v}`;
+                                        }
+                                    }, grid: { color: '#2a2d3a' }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // Earnings chart
+                if (earningsChartInstance) earningsChartInstance.destroy();
+                if (stock.quarterly_earnings.length) {
+                    earningsChartInstance = new Chart(
+                        document.getElementById('earningsChart').getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: stock.quarterly_earnings.map(r => r.date),
+                            datasets: [{ label: 'Net Income', data: stock.quarterly_earnings.map(r => r.value), backgroundColor: '#00d4aa' }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { callbacks: { label: ctx => stock.quarterly_earnings[ctx.dataIndex].label } }
+                            },
+                            scales: {
+                                x: { ticks: { color: '#888' }, grid: { color: '#2a2d3a' } },
+                                y: {
+                                    ticks: {
+                                        color: '#888', callback: v => {
+                                            if (v >= 1e7) return `₹${(v / 1e7).toFixed(1)}Cr`;
+                                            if (v >= 1e5) return `₹${(v / 1e5).toFixed(1)}L`;
+                                            return `₹${v}`;
+                                        }
+                                    }, grid: { color: '#2a2d3a' }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // Dividends
+                document.getElementById('divTable').innerHTML = stock.dividends.length
+                    ? [...stock.dividends].reverse().map(d =>
+                        `<tr><td>${d.date}</td><td>₹${d.amount.toFixed(2)}</td></tr>`
+                    ).join('')
+                    : '<tr><td colspan="2" style="color:#888">No dividend history available</td></tr>';
+
+                // News
+                document.getElementById('newsList').innerHTML = Array.isArray(news) && news.length
+                    ? news.map(n => `
+                    <div class="news-item">
+                        <a href="${n.link}" target="_blank">${n.title}</a>
+                        <div class="news-meta">${n.publisher}</div>
+                    </div>`).join('')
+                    : '<p style="color:#888">No news available.</p>';
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('stockData').style.display = 'block';
+
+                // Load chart
+                loadChart(ticker);
+
+            } catch (err) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('error').textContent = `❌ Error: ${err.message}`;
+            }
+        }
+    </script>
+</body>
+
+</html>
