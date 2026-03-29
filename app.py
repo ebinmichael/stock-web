@@ -2,9 +2,18 @@ from flask import Flask, render_template, jsonify, request
 from nsetools import Nse
 import yfinance as yf
 import math
+import requests
+from requests.adapters import HTTPAdapter
 
 app = Flask(__name__)
 
+# Session with browser headers to avoid rate limiting
+session = requests.Session()
+session.headers.update({
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+})
+
+# Load all NSE stocks
 nse = Nse()
 NSE_STOCKS = nse.get_stock_codes()
 
@@ -43,7 +52,6 @@ def format_indian(num):
         return "N/A"
 
 def series_to_list(series):
-    """Safely convert pandas Series or DataFrame column to list"""
     try:
         if hasattr(series, 'squeeze'):
             series = series.squeeze()
@@ -76,7 +84,6 @@ def get_chart(ticker):
         period   = request.args.get('period', '1mo')
         interval = request.args.get('interval', '1d')
 
-        # Valid combinations for yfinance
         valid = {
             '1d':  ['1m', '2m', '5m', '15m', '30m', '60m'],
             '5d':  ['5m', '15m', '30m', '60m', '1d'],
@@ -87,11 +94,16 @@ def get_chart(ticker):
             '5y':  ['1wk', '1mo'],
         }
 
-        # Auto correct invalid combinations
         if period in valid and interval not in valid[period]:
             interval = valid[period][0]
 
-        hist = yf.download(ticker, period=period, interval=interval, progress=False)
+        hist = yf.download(
+            ticker,
+            period=period,
+            interval=interval,
+            progress=False,
+            session=session
+        )
 
         if hist.empty:
             return jsonify({'error': 'No data available for this period/interval'})
@@ -119,7 +131,7 @@ def get_chart(ticker):
 @app.route('/stock/<ticker>')
 def get_stock(ticker):
     try:
-        stock = yf.Ticker(ticker)
+        stock = yf.Ticker(ticker, session=session)
         info  = stock.info
 
         quarterly_revenue  = []
@@ -186,7 +198,7 @@ def get_stock(ticker):
 @app.route('/news/<ticker>')
 def get_news(ticker):
     try:
-        stock    = yf.Ticker(ticker)
+        stock    = yf.Ticker(ticker, session=session)
         articles = []
         for n in stock.news[:8]:
             articles.append({
