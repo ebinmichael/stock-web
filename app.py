@@ -2,16 +2,8 @@ from flask import Flask, render_template, jsonify, request
 from nsetools import Nse
 import yfinance as yf
 import math
-import requests
-from requests.adapters import HTTPAdapter
 
 app = Flask(__name__)
-
-# Session with browser headers to avoid rate limiting
-session = requests.Session()
-session.headers.update({
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-})
 
 # Load all NSE stocks
 nse = Nse()
@@ -101,8 +93,7 @@ def get_chart(ticker):
             ticker,
             period=period,
             interval=interval,
-            progress=False,
-            session=session
+            progress=False
         )
 
         if hist.empty:
@@ -131,7 +122,7 @@ def get_chart(ticker):
 @app.route('/stock/<ticker>')
 def get_stock(ticker):
     try:
-        stock = yf.Ticker(ticker, session=session)
+        stock = yf.Ticker(ticker)
         info  = stock.info
 
         quarterly_revenue  = []
@@ -198,7 +189,7 @@ def get_stock(ticker):
 @app.route('/news/<ticker>')
 def get_news(ticker):
     try:
-        stock    = yf.Ticker(ticker, session=session)
+        stock    = yf.Ticker(ticker)
         articles = []
         for n in stock.news[:8]:
             articles.append({
